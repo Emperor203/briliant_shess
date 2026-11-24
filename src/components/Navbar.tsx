@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, RotateCw, Settings, FileText, Plus, Box, Layers, Sparkles, Navigation } from 'lucide-react';
+import { Volume2, VolumeX, RotateCw, Settings, FileText, Plus, Box, Layers, Sparkles, Navigation, Lightbulb } from 'lucide-react';
 
 interface NavbarProps {
   viewMode: '2d' | '3d';
@@ -14,6 +14,9 @@ interface NavbarProps {
   onOpenFenPgn: () => void;
   onOpenReview: () => void;
   onNewGame: () => void;
+  onGetHint?: () => void;
+  isHintActive?: boolean;
+  canGetHint?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -29,6 +32,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenFenPgn,
   onOpenReview,
   onNewGame,
+  onGetHint,
+  isHintActive = false,
+  canGetHint = true,
 }) => {
   return (
     <header className="h-12 min-h-[48px] max-h-12 flex items-center justify-between gap-1.5 sm:gap-2 bg-transparent px-2 sm:px-3 py-1 shrink-0 z-20">
@@ -112,6 +118,23 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </button>
+
+        {/* Hint / Совет */}
+        {onGetHint && (
+          <button
+            onClick={onGetHint}
+            disabled={!canGetHint}
+            className={`flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-bold transition cursor-pointer shadow-sm shrink-0 ${
+              isHintActive
+                ? 'border-yellow-400 bg-yellow-500/30 text-yellow-200 ring-2 ring-yellow-400/60 shadow-yellow-500/20'
+                : 'border-yellow-500/40 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 text-yellow-300 hover:from-yellow-500/30 hover:to-amber-500/30 hover:border-yellow-400'
+            } disabled:opacity-40 disabled:cursor-not-allowed`}
+            title="Подсказка лучшего хода от Деда Михалыча"
+          >
+            <Lightbulb className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isHintActive ? 'animate-bounce text-yellow-300' : 'text-yellow-400'}`} />
+            <span className="hidden sm:inline">Подсказка</span>
+          </button>
+        )}
 
         {/* Game Review / Analysis */}
         <button

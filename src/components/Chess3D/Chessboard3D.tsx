@@ -12,6 +12,7 @@ interface Chessboard3DProps {
   flipped: boolean;
   onMove: (from: Square, to: Square, promotion?: string) => boolean | Promise<boolean>;
   lastAnalysis?: MoveAnalysis;
+  hintMove?: { from: Square; to: Square } | null;
   disabled?: boolean;
 }
 
@@ -22,6 +23,7 @@ export const Chessboard3D: React.FC<Chessboard3DProps> = ({
   flipped,
   onMove,
   lastAnalysis,
+  hintMove = null,
   disabled = false,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -286,6 +288,29 @@ export const Chessboard3D: React.FC<Chessboard3DProps> = ({
       group.add(mesh);
     }
 
+    // Hint Move Highlights (from & to)
+    if (hintMove) {
+      const fromCoords = squareToCoords(hintMove.from);
+      const fromMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.65,
+      });
+      const fromMesh = new THREE.Mesh(planeGeo, fromMat);
+      fromMesh.position.set(fromCoords.x, 0.13, fromCoords.z);
+      group.add(fromMesh);
+
+      const toCoords = squareToCoords(hintMove.to);
+      const toMat = new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.55,
+      });
+      const toMesh = new THREE.Mesh(planeGeo, toMat);
+      toMesh.position.set(toCoords.x, 0.13, toCoords.z);
+      group.add(toMesh);
+    }
+
     // Legal destination dots
     legalMoves.forEach((sq) => {
       const coords = squareToCoords(sq);
@@ -308,7 +333,7 @@ export const Chessboard3D: React.FC<Chessboard3DProps> = ({
         group.add(dot);
       }
     });
-  }, [selectedSquare, legalMoves, lastAnalysis, chess.fen()]);
+  }, [selectedSquare, legalMoves, lastAnalysis, hintMove, chess.fen()]);
 
   // Click & Drag Raycasting
   const handlePointerDown = (e: React.PointerEvent) => {

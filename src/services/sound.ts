@@ -237,6 +237,27 @@ class SoundManager {
     });
   }
 
+  // Hint chime sound (subtle harmonic chord)
+  public playHint() {
+    if (!this.enabled) return;
+    this.initContext();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const st = t + idx * 0.05;
+      const osc = this.ctx!.createOscillator();
+      const gain = this.ctx!.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, st);
+      gain.gain.setValueAtTime(0.12, st);
+      gain.gain.exponentialRampToValueAtTime(0.001, st + 0.35);
+      osc.connect(gain);
+      gain.connect(this.ctx!.destination);
+      osc.start(st);
+      osc.stop(st + 0.35);
+    });
+  }
+
   // Blunder / Error warning sound (Custom audio effect)
   public playBlunder() {
     if (!this.enabled) return;

@@ -87,6 +87,15 @@ export interface TimeControlConfig {
 
 export type PlayerSide = 'w' | 'b' | 'random';
 
+export interface BoardHint {
+  from: Square;
+  to: Square;
+  san?: string;
+  piece?: string;
+  advice?: string;
+  promotion?: string;
+}
+
 export interface GameSettings {
   boardTheme: BoardThemeId;
   pieceStyle: PieceStyleId;

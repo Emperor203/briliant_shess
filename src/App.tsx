@@ -12,13 +12,13 @@ import { FenPgnModal } from './components/FenPgnModal';
 import { GameOverModal } from './components/GameOverModal';
 import { CoachReviewBar, CoachReviewControls } from './components/CoachReviewBar';
 import { uciToArrow } from './services/reviewService';
-import type { GameSettings, MoveAnalysis, PlayerSide, BoardArrow } from './types/chess';
+import type { GameSettings, MoveAnalysis, PlayerSide, BoardArrow, BoardHint } from './types/chess';
 import { BOARD_THEMES, BOT_DIFFICULTIES, PIECE_VALUES, TIME_CONTROLS } from './constants/chessData';
 import { sounds } from './services/sound';
 import { stockfish } from './services/stockfish';
 import type { EngineEvaluation } from './services/stockfish';
 import { classifyMove } from './services/classifier';
-import { Flag, RotateCcw } from 'lucide-react';
+import { Flag, RotateCcw, Lightbulb, X } from 'lucide-react';
 import { PawnPetCompanion } from './components/PawnPetCompanion';
 import { ChessPieceRain } from './components/ChessPieceRain';
 
@@ -67,6 +67,8 @@ export const App: React.FC = () => {
   const [boardFlipped, setBoardFlipped] = useState<boolean>(false);
   const [isBotThinking, setIsBotThinking] = useState<boolean>(false);
   const [evaluation, setEvaluation] = useState<EngineEvaluation>({ score: 0, depth: 0, bestMove: '' });
+  const [activeHint, setActiveHint] = useState<BoardHint | null>(null);
+  const [isHintLoading, setIsHintLoading] = useState<boolean>(false);
 
   // Clock state
   const [whiteTime, setWhiteTime] = useState<number | undefined>(300);
@@ -86,6 +88,8 @@ export const App: React.FC = () => {
 
   // Determined actual player color ('w' or 'b')
   const [resolvedPlayerColor, setResolvedPlayerColor] = useState<'w' | 'b'>('w');
+
+  const isBrowsingHistory = history.length > 0 && currentStepIndex < history.length - 1;
 
   // Ref to true current Chess instance to eliminate stale closure state
   const chessRef = useRef<Chess>(new Chess());
@@ -126,6 +130,7 @@ export const App: React.FC = () => {
     setCurrentStepIndex(-1);
     setIsBotThinking(false);
     setIsReviewMode(false);
+    setActiveHint(null);
     setGameOver({ isOpen: false, winner: null, reason: '' });
 
     // Setup Clocks
@@ -229,6 +234,8 @@ export const App: React.FC = () => {
       const currentChess = chessRef.current;
       if (currentChess.isGameOver()) return false;
       if (!isBot && isBotThinking) return false;
+
+      setActiveHint(null);
 
       // Ensure we are viewing latest position
       if (currentStepIndex !== history.length - 1 && history.length > 0) {
@@ -379,6 +386,7 @@ export const App: React.FC = () => {
 
   // Jump to step for interactive replay
   const handleJumpToStep = (index: number) => {
+    setActiveHint(null);
     if (index < 0) {
       // Starting position
       const initialChess = new Chess();
@@ -396,6 +404,7 @@ export const App: React.FC = () => {
 
   // Load custom FEN
   const handleLoadFen = (fen: string): boolean => {
+    setActiveHint(null);
     try {
       const testChess = new Chess(fen);
       chessRef.current = testChess;
@@ -408,6 +417,122 @@ export const App: React.FC = () => {
       return false;
     }
   };
+
+  // Generate authentic courtyard grandfather Ded Mikhalych advice
+  const generateDedMikhalychAdvice = (
+    from: Square,
+    to: Square,
+    pieceType: string,
+    san?: string,
+    captured?: boolean
+  ): string => {
+    const target = to.toUpperCase();
+    const source = from.toUpperCase();
+
+    if (san && (san.includes('O-O') || san.includes('0-0'))) {
+      return 'Внучок, короля в домик, ладью в бой! Дворовое правило: сделал рокировку — спокоен за партию!';
+    }
+    if (san && san.includes('#')) {
+      return `Мат на ${target}! Ну всё, суши весла, жестянка, партия наша дворовая!`;
+    }
+    if (san && san.includes('+')) {
+      return `Шахуй на ${target}! Пусть железный соперник понервничает, позиция огонь!`;
+    }
+    if (captured) {
+      return `Руби на ${target}! Как в домино говорили: «Рыба!» — забирай фигуру без стеснения!`;
+    }
+
+    switch (pieceType) {
+      case 'n':
+        return `Лошадью ходи, лошадью на ${target}! Конь в центре — у супостата искры из глаз полетят!`;
+      case 'q':
+        return `Ферзём на ${target}! Наша королева двора на позицию выходит, держись Stockfish!`;
+      case 'b':
+        return `Слона толкай на ${target}! По диагонали прицел навёл — прошьёт всю оборону!`;
+      case 'r':
+        return `Ладью ставь на ${target}! Занимай открытую линию, с ладьёй во дворе шутки плохи!`;
+      case 'p':
+        return `Пехоту двигай на ${target}! Мал золотник, да дорог — шаг за шагом в ферзи прорвёмся!`;
+      case 'k':
+        return `Королём отойди на ${target}! Бережёного бог бережёт, Дед Михалыч ерунды не скажет.`;
+      default:
+        return `Ходи с ${source} на ${target}! Дед Михалыч дурного не посоветует, ход железный!`;
+    }
+  };
+
+  // Stockfish Hint calculation with Ded Mikhalych commentary
+  const handleGetHint = useCallback(async () => {
+    if (activeHint) {
+      setActiveHint(null);
+      return;
+    }
+
+    const currentChess = chessRef.current;
+    if (currentChess.isGameOver() || isBotThinking || isReviewMode || isBrowsingHistory) {
+      return;
+    }
+    if (currentChess.turn() !== resolvedPlayerColor) {
+      return;
+    }
+
+    setIsHintLoading(true);
+    try {
+      const fen = currentChess.fen();
+      let bestMoveUci = evaluation.bestMove;
+
+      if (!bestMoveUci || bestMoveUci.length < 4) {
+        const evalRes = await stockfish.evaluatePosition(fen, 11);
+        bestMoveUci = evalRes.bestMove;
+      }
+
+      if (!bestMoveUci || bestMoveUci.length < 4) {
+        bestMoveUci = await stockfish.getBotMove(fen, 10, 20, 0);
+      }
+
+      if (!bestMoveUci || bestMoveUci.length < 4) {
+        const moves = currentChess.moves({ verbose: true });
+        if (moves.length > 0) {
+          bestMoveUci = `${moves[0].from}${moves[0].to}${moves[0].promotion || ''}`;
+        }
+      }
+
+      if (bestMoveUci && bestMoveUci.length >= 4) {
+        const from = bestMoveUci.slice(0, 2) as Square;
+        const to = bestMoveUci.slice(2, 4) as Square;
+        const promotion = bestMoveUci.length > 4 ? bestMoveUci[4] : undefined;
+
+        const piece = currentChess.get(from);
+        const pieceType = piece ? piece.type : 'p';
+        const targetPiece = currentChess.get(to);
+        const isCapture = !!targetPiece;
+
+        let sanMove = `${from}-${to}`;
+        try {
+          const clone = new Chess(fen);
+          const m = clone.move({ from, to, promotion });
+          if (m) sanMove = m.san;
+        } catch {
+          // ignore
+        }
+
+        const advice = generateDedMikhalychAdvice(from, to, pieceType, sanMove, isCapture);
+
+        sounds.playHint();
+        setActiveHint({
+          from,
+          to,
+          promotion,
+          san: sanMove,
+          piece: pieceType,
+          advice,
+        });
+      }
+    } catch (err) {
+      console.error('Failed to get hint:', err);
+    } finally {
+      setIsHintLoading(false);
+    }
+  }, [activeHint, isBotThinking, isReviewMode, isBrowsingHistory, resolvedPlayerColor, evaluation.bestMove]);
 
   // Compute captured pieces and material imbalance
   const { whiteCaptured, blackCaptured, whiteAdvantage } = React.useMemo(() => {
@@ -453,7 +578,6 @@ export const App: React.FC = () => {
   const activeTheme = BOARD_THEMES[settings.boardTheme] || BOARD_THEMES.classic;
   const currentBot = BOT_DIFFICULTIES.find((b) => b.level === settings.botLevel) || BOT_DIFFICULTIES[3];
   const lastMoveAnalysis = history.length > 0 && currentStepIndex >= 0 ? history[currentStepIndex] : undefined;
-  const isBrowsingHistory = history.length > 0 && currentStepIndex < history.length - 1;
 
   // Active arrows to display on the board
   const boardArrows: BoardArrow[] = React.useMemo(() => {
@@ -491,8 +615,18 @@ export const App: React.FC = () => {
       });
     }
 
+    // Active Hint arrow from Ded Mikhalych
+    if (activeHint && settings.showHints !== false && !isReviewMode) {
+      list.push({
+        from: activeHint.from,
+        to: activeHint.to,
+        color: '#f59e0b',
+        label: 'Совет Деда 💡',
+      });
+    }
+
     return list;
-  }, [isReviewMode, lastMoveAnalysis]);
+  }, [isReviewMode, lastMoveAnalysis, activeHint, settings.showHints]);
 
   // Bot vs Player cards
   const topPlayer = boardFlipped ? (
@@ -571,6 +705,9 @@ export const App: React.FC = () => {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onNewGame={() => startNewGame()}
+        onGetHint={handleGetHint}
+        isHintActive={!!activeHint}
+        canGetHint={!chess.isGameOver() && !isBotThinking && !isReviewMode && !isBrowsingHistory && chess.turn() === resolvedPlayerColor}
       />
 
       {/* Main Game Arena */}
@@ -631,6 +768,45 @@ export const App: React.FC = () => {
                   </button>
                 </div>
               )}
+              {/* Interactive Ded Mikhalych Hint Toast */}
+              {activeHint && settings.showHints !== false && !isReviewMode && (
+                <div className="w-full mb-1 sm:mb-1.5 rounded-xl border border-amber-400/60 bg-gradient-to-r from-amber-950/90 via-slate-900/90 to-amber-950/90 p-2 text-xs text-amber-200 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0 text-sm">
+                      💡
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-amber-300 text-[11px] uppercase tracking-wide">Совет Деда Михалыча:</span>
+                        <span className="rounded bg-amber-500/30 px-1 py-0.2 text-[10px] font-mono font-bold text-amber-100">
+                          {activeHint.from.toUpperCase()} ➔ {activeHint.to.toUpperCase()}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-amber-100/90 truncate leading-snug">
+                        {activeHint.advice}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => {
+                        executeMove(activeHint.from, activeHint.to, activeHint.promotion);
+                        setActiveHint(null);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] shadow transition cursor-pointer"
+                    >
+                      Сходить
+                    </button>
+                    <button
+                      onClick={() => setActiveHint(null)}
+                      className="p-1 rounded-lg hover:bg-white/10 text-amber-300/70 hover:text-amber-200 cursor-pointer"
+                      title="Закрыть совет"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -656,6 +832,7 @@ export const App: React.FC = () => {
                   onMove={executeMove}
                   lastAnalysis={lastMoveAnalysis}
                   arrows={settings.showArrows ? boardArrows : []}
+                  hintMove={activeHint && settings.showHints !== false ? { from: activeHint.from, to: activeHint.to } : null}
                   disabled={isBotThinking || isReviewMode || isBrowsingHistory || (chess.turn() !== resolvedPlayerColor && !chess.isGameOver())}
                 />
               ) : (
@@ -666,6 +843,7 @@ export const App: React.FC = () => {
                   flipped={boardFlipped}
                   onMove={executeMove}
                   lastAnalysis={lastMoveAnalysis}
+                  hintMove={activeHint && settings.showHints !== false ? { from: activeHint.from, to: activeHint.to } : null}
                   disabled={isBotThinking || isReviewMode || isBrowsingHistory || (chess.turn() !== resolvedPlayerColor && !chess.isGameOver())}
                 />
               )}
@@ -705,8 +883,23 @@ export const App: React.FC = () => {
             onJumpToStep={handleJumpToStep}
           />
 
-          {/* Quick Resign / Rematch Bar */}
+          {/* Quick Resign / Hint / Rematch Bar */}
           <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-2 shadow-lg">
+            {settings.showHints !== false && (
+              <button
+                onClick={handleGetHint}
+                disabled={chess.isGameOver() || isBotThinking || isReviewMode || isBrowsingHistory || chess.turn() !== resolvedPlayerColor || isHintLoading}
+                className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition cursor-pointer shadow-md ${
+                  activeHint
+                    ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 ring-2 ring-amber-300'
+                    : 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-400'
+                } disabled:opacity-40 disabled:cursor-not-allowed`}
+                title="Подсказка хода от Деда Михалыча"
+              >
+                <Lightbulb className={`h-3 w-3 ${isHintLoading ? 'animate-spin' : activeHint ? 'animate-bounce' : ''}`} />
+                <span>{isHintLoading ? 'Думаю...' : activeHint ? 'Скрыть совет' : 'Подсказка'}</span>
+              </button>
+            )}
             <button
               onClick={() => {
                 if (window.confirm('Сдаться в текущей партии?')) {

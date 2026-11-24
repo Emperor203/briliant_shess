@@ -13,6 +13,7 @@ interface Chessboard2DProps {
   onMove: (from: Square, to: Square, promotion?: string) => boolean | Promise<boolean>;
   lastAnalysis?: MoveAnalysis;
   arrows?: BoardArrow[];
+  hintMove?: { from: Square; to: Square } | null;
   disabled?: boolean;
 }
 
@@ -24,6 +25,7 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   onMove,
   lastAnalysis,
   arrows = [],
+  hintMove = null,
   disabled = false,
 }) => {
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -126,6 +128,8 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
             const isLastMoveFrom = lastAnalysis && lastAnalysis.from === square;
             const isLastMoveTo = lastAnalysis && lastAnalysis.to === square;
             const isKingInCheck = inCheckSquare === square;
+            const isHintFrom = hintMove && hintMove.from === square;
+            const isHintTo = hintMove && hintMove.to === square;
 
             // Square background color
             let squareBg = isLight ? boardTheme.lightSquare : boardTheme.darkSquare;
@@ -147,6 +151,11 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                   <div className="absolute inset-0 bg-cyan-400/40 ring-4 ring-cyan-400/80 ring-inset pointer-events-none" />
                 )}
 
+                {/* Hint Source Square Halo */}
+                {isHintFrom && (
+                  <div className="absolute inset-0 bg-amber-400/35 ring-4 ring-amber-400 ring-inset animate-pulse pointer-events-none z-10" />
+                )}
+
                 {/* King in Check Glow */}
                 {isKingInCheck && (
                   <div className="absolute inset-0 bg-red-600/50 animate-pulse pointer-events-none" />
@@ -156,6 +165,24 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                 {piece && (
                   <div className="z-10 h-[88%] w-[88%] transition-transform duration-150 hover:scale-105">
                     <PieceSvg type={piece.type} color={piece.color} styleId={pieceStyle} />
+                  </div>
+                )}
+
+                {/* Hint Bulb Badge on Origin Piece */}
+                {isHintFrom && (
+                  <div
+                    className="absolute -top-1.5 -left-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 text-xs font-bold text-white shadow-lg animate-bounce pointer-events-none"
+                    title="Совет Деда Михалыча: ходи этой фигурой!"
+                  >
+                    <span>💡</span>
+                  </div>
+                )}
+
+                {/* Hint Target Pulsing Marker */}
+                {isHintTo && (
+                  <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                    <div className="h-7 w-7 rounded-full bg-amber-400/50 border-2 border-amber-300 ring-4 ring-amber-400/40 animate-ping" />
+                    <div className="absolute h-3.5 w-3.5 rounded-full bg-amber-400 border border-amber-200 shadow-md" />
                   </div>
                 )}
 
