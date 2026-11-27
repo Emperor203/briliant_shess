@@ -509,13 +509,13 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                   </div>
                 )}
 
-                {/* Legal Move Indicators (Chess.com style dots & capture rings) */}
+                {/* Legal Move Indicators (Authentic Chess.com style dots & capture rings) */}
                 {legalMove && (
                   <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-                    {legalMove.captured || piece ? (
-                      <div className="h-full w-full rounded-full border-4 border-black/35 ring-4 ring-white/40 ring-inset" />
+                    {piece ? (
+                      <div className="h-[84%] w-[84%] rounded-full border-[5px] sm:border-[6px] border-black/25" />
                     ) : (
-                      <div className="h-4 w-4 rounded-full bg-black/30 ring-2 ring-white/50" />
+                      <div className="h-[30%] w-[30%] rounded-full bg-black/25" />
                     )}
                   </div>
                 )}
