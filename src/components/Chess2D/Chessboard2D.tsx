@@ -18,6 +18,8 @@ interface Chessboard2DProps {
   arrows?: BoardArrow[];
   hintMove?: { from: Square; to: Square } | null;
   disabled?: boolean;
+  moveMethod?: 'both' | 'drag' | 'click';
+  moveAnimation?: 'smooth' | 'instant';
 }
 
 interface DragState {
@@ -51,6 +53,8 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   arrows = [],
   hintMove = null,
   disabled = false,
+  moveMethod = 'both',
+  moveAnimation = 'smooth',
 }) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -60,11 +64,28 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   // Drag-and-drop state
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [hoverSquare, setHoverSquare] = useState<Square | null>(null);
+  const floatingPieceRef = useRef<HTMLDivElement>(null);
+  const hoverSquareRef = useRef<Square | null>(null);
+  const dragInfoRef = useRef<{
+    square: Square;
+    piece: { type: PieceSymbol; color: Color };
+    startX: number;
+    startY: number;
+    isDragging: boolean;
+  } | null>(null);
   const lastMoveWasDragRef = useRef<boolean>(false);
 
   // Chess.com gliding animation state
   const [animatingMove, setAnimatingMove] = useState<AnimatingMove | null>(null);
   const prevLastAnalysisRef = useRef<MoveAnalysis | undefined>(undefined);
+
+  // Cancel any animation when lastAnalysis is cleared or game resets
+  useEffect(() => {
+    if (!lastAnalysis) {
+      setAnimatingMove(null);
+      prevLastAnalysisRef.current = undefined;
+    }
+  }, [lastAnalysis]);
 
   const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const ranks = ['8', '7', '6', '5', '4', '3', '2', '1'];
@@ -85,6 +106,8 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
 
   // Detect when a move happened to trigger chess.com sliding animation
   useEffect(() => {
+    if (moveAnimation === 'instant') return;
+
     if (lastAnalysis && lastAnalysis !== prevLastAnalysisRef.current) {
       prevLastAnalysisRef.current = lastAnalysis;
 
@@ -140,6 +163,11 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   // Square click handler (click-to-move)
   const handleSquareClick = async (square: Square) => {
     if (disabled || pendingPromotion) return;
+
+    // If drag-only mode is selected, clicking destination is disabled (must drag)
+    if (moveMethod === 'drag' && selectedSquare && selectedSquare !== square) {
+      return;
+    }
 
     if (selectedSquare) {
       if (selectedSquare === square) {
@@ -205,6 +233,19 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
       }));
       setLegalMoves(computedLegalMoves);
 
+      // If click-only mode is selected, do not initiate dragging
+      if (moveMethod === 'click') {
+        return;
+      }
+
+      dragInfoRef.current = {
+        square,
+        piece,
+        startX: e.clientX,
+        startY: e.clientY,
+        isDragging: false,
+      };
+
       setDragState({
         square,
         piece,
@@ -224,28 +265,42 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
     if (!dragState) return;
 
     const handlePointerMove = (e: PointerEvent) => {
-      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
-      const isDragging = dragState.isDragging || dist > 6;
+      const info = dragInfoRef.current;
+      if (!info) return;
 
-      // Detect square currently under pointer
-      let currentHover: Square | null = null;
+      const dist = Math.hypot(e.clientX - info.startX, e.clientY - info.startY);
+      if (dist > 4 && !info.isDragging) {
+        info.isDragging = true;
+        setDragState((prev) => (prev ? { ...prev, isDragging: true } : null));
+      }
+
+      // Direct GPU transform - instant 120+ FPS response with ZERO React re-render!
+      if (floatingPieceRef.current) {
+        floatingPieceRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%) scale(1.15)`;
+      }
+
+      // Calculate hovered square mathematically and only update state on square boundary change
       if (boardRef.current) {
         const rect = boardRef.current.getBoundingClientRect();
         const sqW = rect.width / 8;
         const sqH = rect.height / 8;
         const col = Math.floor((e.clientX - rect.left) / sqW);
         const row = Math.floor((e.clientY - rect.top) / sqH);
+        let currentHover: Square | null = null;
         if (col >= 0 && col < 8 && row >= 0 && row < 8) {
           currentHover = `${displayFiles[col]}${displayRanks[row]}` as Square;
         }
-      }
 
-      setHoverSquare(currentHover);
-      setDragState((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY, isDragging } : null));
+        if (currentHover !== hoverSquareRef.current) {
+          hoverSquareRef.current = currentHover;
+          setHoverSquare(currentHover);
+        }
+      }
     };
 
     const handlePointerUp = async (e: PointerEvent) => {
-      if (dragState.isDragging && boardRef.current) {
+      const info = dragInfoRef.current;
+      if (info && info.isDragging && boardRef.current) {
         const rect = boardRef.current.getBoundingClientRect();
         const sqW = rect.width / 8;
         const sqH = rect.height / 8;
@@ -254,18 +309,20 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
 
         if (col >= 0 && col < 8 && row >= 0 && row < 8) {
           const targetSquare = `${displayFiles[col]}${displayRanks[row]}` as Square;
-          if (targetSquare !== dragState.square) {
+          if (targetSquare !== info.square) {
             const isLegal = legalMoves.some((m) => m.to === targetSquare);
             if (isLegal) {
-              const piece = dragState.piece;
+              const piece = info.piece;
               if (
                 piece.type === 'p' &&
                 ((piece.color === 'w' && targetSquare.endsWith('8')) ||
                   (piece.color === 'b' && targetSquare.endsWith('1')))
               ) {
-                setPendingPromotion({ from: dragState.square, to: targetSquare });
+                setPendingPromotion({ from: info.square, to: targetSquare });
                 setSelectedSquare(null);
                 setLegalMoves([]);
+                dragInfoRef.current = null;
+                hoverSquareRef.current = null;
                 setDragState(null);
                 setHoverSquare(null);
                 return;
@@ -273,9 +330,11 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
 
               // Flag that move was manually dragged so no duplicate slide animation is triggered
               lastMoveWasDragRef.current = true;
-              const sourceSq = dragState.square;
+              const sourceSq = info.square;
 
               // Clear drag state immediately to eliminate any ghost
+              dragInfoRef.current = null;
+              hoverSquareRef.current = null;
               setDragState(null);
               setHoverSquare(null);
               setSelectedSquare(null);
@@ -288,11 +347,13 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
         }
       }
 
+      dragInfoRef.current = null;
+      hoverSquareRef.current = null;
       setDragState(null);
       setHoverSquare(null);
     };
 
-    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
@@ -562,18 +623,18 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
         )}
       </div>
 
-      {/* Floating Dragged Piece (Follows cursor smoothly) */}
+      {/* Floating Dragged Piece (Follows cursor with ZERO lag via direct GPU transform) */}
       {dragState?.isDragging && (
         <div
-          className="fixed pointer-events-none z-50 flex items-center justify-center transition-transform"
+          ref={floatingPieceRef}
+          className="fixed top-0 left-0 pointer-events-none z-50 flex items-center justify-center"
           style={{
-            left: dragState.x,
-            top: dragState.y,
             width: boardRef.current ? boardRef.current.clientWidth / 8 : 64,
             height: boardRef.current ? boardRef.current.clientHeight / 8 : 64,
-            transform: 'translate(-50%, -50%) scale(1.18)',
-            filter: 'drop-shadow(0 18px 24px rgba(0,0,0,0.65))',
-            willChange: 'transform, left, top',
+            transform: `translate3d(${dragState.x}px, ${dragState.y}px, 0) translate(-50%, -50%) scale(1.15)`,
+            filter: 'drop-shadow(0 16px 22px rgba(0,0,0,0.65))',
+            transition: 'none',
+            willChange: 'transform',
           }}
         >
           <div className="h-[90%] w-[90%]">

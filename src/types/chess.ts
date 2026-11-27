@@ -96,6 +96,9 @@ export interface BoardHint {
   promotion?: string;
 }
 
+export type MoveMethod = 'both' | 'drag' | 'click';
+export type MoveAnimation = 'smooth' | 'instant';
+
 export interface GameSettings {
   boardTheme: BoardThemeId;
   pieceStyle: PieceStyleId;
@@ -109,4 +112,6 @@ export interface GameSettings {
   showPet: boolean;
   showChessRain: boolean;
   viewMode: '2d' | '3d';
+  moveMethod?: MoveMethod;
+  moveAnimation?: MoveAnimation;
 }

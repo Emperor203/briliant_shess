@@ -164,6 +164,57 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+          {/* Move Method Controls (Два вида хода) */}
+          <div>
+            <label className="text-sm font-semibold text-slate-300 block mb-2">Способ хода фигурами</label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'both', label: 'И драг, и клик' },
+                  { id: 'drag', label: 'Только драг' },
+                  { id: 'click', label: 'Только клик' },
+                ] as const
+              ).map((method) => (
+                <button
+                  key={method.id}
+                  onClick={() => onUpdateSettings({ moveMethod: method.id })}
+                  className={`rounded-xl border p-2.5 text-xs font-semibold text-center transition cursor-pointer ${
+                    (settings.moveMethod || 'both') === method.id
+                      ? 'border-cyan-400 bg-cyan-950/50 text-cyan-300 ring-1 ring-cyan-400/50'
+                      : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:bg-slate-800'
+                  }`}
+                >
+                  {method.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Move Animation (Chess.com flight vs instant) */}
+          <div>
+            <label className="text-sm font-semibold text-slate-300 block mb-2">Анимация хода</label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: 'smooth', label: 'Плавный полёт (Chess.com)' },
+                  { id: 'instant', label: 'Мгновенный ход' },
+                ] as const
+              ).map((anim) => (
+                <button
+                  key={anim.id}
+                  onClick={() => onUpdateSettings({ moveAnimation: anim.id })}
+                  className={`rounded-xl border p-2.5 text-xs font-semibold text-center transition cursor-pointer ${
+                    (settings.moveAnimation || 'smooth') === anim.id
+                      ? 'border-cyan-400 bg-cyan-950/50 text-cyan-300 ring-1 ring-cyan-400/50'
+                      : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:bg-slate-800'
+                  }`}
+                >
+                  {anim.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Toggle Switches */}
           <div className="space-y-3 pt-2 border-t border-slate-800">
             <div className="flex items-center justify-between">

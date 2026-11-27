@@ -14,6 +14,7 @@ interface Chessboard3DProps {
   lastAnalysis?: MoveAnalysis;
   hintMove?: { from: Square; to: Square } | null;
   disabled?: boolean;
+  moveAnimation?: 'smooth' | 'instant';
 }
 
 export const Chessboard3D: React.FC<Chessboard3DProps> = ({
@@ -25,6 +26,7 @@ export const Chessboard3D: React.FC<Chessboard3DProps> = ({
   lastAnalysis,
   hintMove = null,
   disabled = false,
+  moveAnimation = 'smooth',
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -251,7 +253,7 @@ export const Chessboard3D: React.FC<Chessboard3DProps> = ({
     }
 
     // Smooth gliding arc animation for the last moved 3D piece
-    if (lastAnalysis) {
+    if (lastAnalysis && moveAnimation !== 'instant') {
       const movingPieceMesh = group.children.find(
         (child) => (child as unknown as { squareName: Square }).squareName === lastAnalysis.to
       );

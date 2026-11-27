@@ -77,6 +77,11 @@ class StockfishEngineService {
     return () => this.onEvalCallbacks.delete(callback);
   }
 
+  public reset(): void {
+    this.currentEval = { score: 0, depth: 0, bestMove: '', mate: undefined };
+    this.notifyEval(this.currentEval);
+  }
+
   private notifyEval(evaluation: EngineEvaluation) {
     this.currentEval = evaluation;
     this.onEvalCallbacks.forEach((cb) => cb(evaluation));
@@ -163,7 +168,16 @@ class StockfishEngineService {
         const data = await res.json();
         if (data && data.success) {
           let scoreCp = 0;
-          if (data.evaluation !== undefined && data.evaluation !== null) {
+          let parsedMate: number | undefined = undefined;
+
+          if (data.mate !== undefined && data.mate !== null) {
+            const rawMate = Number(data.mate);
+            if (!isNaN(rawMate)) {
+              parsedMate = rawMate;
+              // Positive mate means White mates; negative means Black mates; 0 means checkmate on board
+              scoreCp = rawMate >= 0 ? 10000 : -10000;
+            }
+          } else if (data.evaluation !== undefined && data.evaluation !== null) {
             scoreCp = Math.round(data.evaluation * 100);
           }
 
@@ -177,7 +191,7 @@ class StockfishEngineService {
             score: scoreCp,
             depth: depth,
             bestMove,
-            mate: data.mate ?? undefined,
+            mate: parsedMate,
           };
           this.notifyEval(result);
           return result;

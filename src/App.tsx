@@ -37,6 +37,8 @@ const DEFAULT_SETTINGS: GameSettings = {
   showPet: true,
   showChessRain: true,
   viewMode: '2d',
+  moveMethod: 'both',
+  moveAnimation: 'smooth',
 };
 
 export const App: React.FC = () => {
@@ -135,6 +137,7 @@ export const App: React.FC = () => {
     setIsReviewMode(false);
     setActiveHint(null);
     setGameOver({ isOpen: false, winner: null, reason: '' });
+    stockfish.reset();
 
     // Setup Clocks
     const tc = TIME_CONTROLS.find((t) => t.id === settings.timeControl);
@@ -837,6 +840,8 @@ export const App: React.FC = () => {
                   lastAnalysis={lastMoveAnalysis}
                   arrows={settings.showArrows ? boardArrows : []}
                   hintMove={activeHint && settings.showHints !== false ? { from: activeHint.from, to: activeHint.to } : null}
+                  moveMethod={settings.moveMethod || 'both'}
+                  moveAnimation={settings.moveAnimation || 'smooth'}
                   disabled={isBotThinking || isReviewMode || isBrowsingHistory || (chess.turn() !== resolvedPlayerColor && !chess.isGameOver())}
                 />
               ) : (
@@ -848,6 +853,7 @@ export const App: React.FC = () => {
                   onMove={executeMove}
                   lastAnalysis={lastMoveAnalysis}
                   hintMove={activeHint && settings.showHints !== false ? { from: activeHint.from, to: activeHint.to } : null}
+                  moveAnimation={settings.moveAnimation || 'smooth'}
                   disabled={isBotThinking || isReviewMode || isBrowsingHistory || (chess.turn() !== resolvedPlayerColor && !chess.isGameOver())}
                 />
               )}

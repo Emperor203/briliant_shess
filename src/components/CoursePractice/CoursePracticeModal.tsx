@@ -12,15 +12,18 @@ import {
   Lightbulb,
   RotateCcw,
   ArrowRight,
+  ArrowLeft,
   CheckCircle2,
   BookOpen,
   ChevronRight,
-  Flame,
   Target,
   GraduationCap,
   Trophy,
+  ListFilter,
+  Sparkles,
 } from 'lucide-react';
 import { MikhalychAvatar } from '../MikhalychAvatar';
+import { MoveBadgeIcon } from '../MoveBadgeIcon';
 
 interface CoursePracticeModalProps {
   isOpen: boolean;
@@ -47,6 +50,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
 
   const [activeCategory, setActiveCategory] = useState<CourseCategory['id']>('basics');
   const [currentLessonId, setCurrentLessonId] = useState<string>(COURSE_LESSONS[0].id);
+  const [isLessonListOpen, setIsLessonListOpen] = useState<boolean>(false);
 
   const currentLesson: CourseLesson =
     COURSE_LESSONS.find((l) => l.id === currentLessonId) || COURSE_LESSONS[0];
@@ -103,10 +107,10 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
 
   // Grandfather title rank based on completed lessons
   const getGrandfatherRank = (count: number) => {
-    if (count >= 24) return { title: 'Дворовый Гроссмейстер', icon: '🏆', color: 'text-amber-300' };
-    if (count >= 16) return { title: 'Гроза Скамейки', icon: '⚡', color: 'text-purple-300' };
-    if (count >= 8) return { title: 'Дворовый Тактик', icon: '♟️', color: 'text-cyan-300' };
-    return { title: 'Новичок со Двора', icon: '🧢', color: 'text-emerald-300' };
+    if (count >= 24) return { title: 'Дворовый Гроссмейстер', color: 'text-amber-300' };
+    if (count >= 16) return { title: 'Гроза Скамейки', color: 'text-purple-300' };
+    if (count >= 8) return { title: 'Дворовый Тактик', color: 'text-cyan-300' };
+    return { title: 'Новичок со Двора', color: 'text-emerald-300' };
   };
 
   const rank = getGrandfatherRank(completedLessons.length);
@@ -159,7 +163,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
             });
             setPuzzleChess(new Chess(currentChess.fen()));
             sounds.playMove();
-            setSpeechText('Супостат сделал ход! Теперь добей позицию, внучок!');
+            setSpeechText('Супостат сделал ответный ход! Теперь добей позицию, внучок!');
             setGrandfatherMood('neutral');
           }, 450);
         }
@@ -173,8 +177,8 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
 
         try {
           confetti({
-            particleCount: 80,
-            spread: 70,
+            particleCount: 70,
+            spread: 60,
             origin: { y: 0.6 },
           });
         } catch {
@@ -188,7 +192,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
       setIsWrongMove(true);
       setGrandfatherMood('confused');
       setSpeechText('Эх, внучок, не то пальто! Попробуй ещё разок, Дед Михалыч верит в тебя!');
-      setTimeout(() => setIsWrongMove(false), 800);
+      setTimeout(() => setIsWrongMove(false), 700);
       return false;
     }
   };
@@ -199,8 +203,15 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
     if (currentIndex >= 0 && currentIndex < COURSE_LESSONS.length - 1) {
       loadLesson(COURSE_LESSONS[currentIndex + 1]);
     } else {
-      // Loop back or stay
       loadLesson(COURSE_LESSONS[0]);
+    }
+  };
+
+  // Move to previous lesson
+  const handlePrevLesson = () => {
+    const currentIndex = COURSE_LESSONS.findIndex((l) => l.id === currentLesson.id);
+    if (currentIndex > 0) {
+      loadLesson(COURSE_LESSONS[currentIndex - 1]);
     }
   };
 
@@ -214,7 +225,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
         from: expected.from,
         to: expected.to,
         color: '#f59e0b',
-        label: 'Ход Деда 💡',
+        label: 'Ход Деда',
       },
     ];
   }, [showHint, isCompleted, currentLesson, puzzleStepIndex]);
@@ -229,45 +240,52 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
   if (!isOpen) return null;
 
   const currentCategoryLessons = COURSE_LESSONS.filter((l) => l.category === activeCategory);
+  const currentCategoryLessonIndex = currentCategoryLessons.findIndex((l) => l.id === currentLesson.id);
+  const totalLessonIndex = COURSE_LESSONS.findIndex((l) => l.id === currentLesson.id);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-6xl rounded-2xl sm:rounded-3xl border border-amber-500/30 bg-slate-950/95 shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden text-slate-200">
-        {/* Top Header */}
-        <header className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-slate-900 via-amber-950/30 to-slate-900 px-3 sm:px-6 py-2.5 sm:py-3 shrink-0">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg">
-              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-amber-300" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-1.5 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="relative w-full max-w-5xl rounded-2xl sm:rounded-3xl border border-amber-500/30 bg-slate-950/95 shadow-2xl flex flex-col max-h-[96dvh] overflow-hidden text-slate-200">
+        
+        {/* Chess.com Top Navigation Header */}
+        <header className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-slate-900 via-amber-950/25 to-slate-900 px-3 sm:px-6 py-2.5 sm:py-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-md shrink-0">
+              <GraduationCap className="h-5 w-5 sm:h-5 sm:w-5 text-amber-300" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-xl font-black text-amber-200 tracking-wide m-0">
+                <h2 className="text-sm sm:text-lg font-black text-amber-200 tracking-wide m-0 truncate">
                   Академия Деда Михалыча
                 </h2>
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                  <Flame className="h-3 w-3 text-amber-400" />
-                  <span>Курс & Практика</span>
+                <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold text-amber-300 shrink-0">
+                  <Sparkles className="h-3 w-3 text-amber-400" />
+                  <span>Chess.com стиль</span>
                 </span>
               </div>
-              <p className="text-[10px] sm:text-xs text-slate-400 m-0">
-                Дворовые правила, тактика и уроки шахматного мастерства
+              <p className="text-[10px] sm:text-xs text-slate-400 m-0 truncate">
+                Урок {totalLessonIndex + 1} из {COURSE_LESSONS.length}: {currentLesson.title}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Player Grandfather Rank Badge */}
-            <div className="hidden md:flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1 text-xs">
-              <Trophy className="h-4 w-4 text-amber-400" />
-              <div className="flex flex-col">
-                <span className="text-[9px] text-slate-400 uppercase font-semibold leading-tight">Звание:</span>
-                <span className={`font-black ${rank.color} leading-tight`}>{rank.title}</span>
-              </div>
-              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300 ml-1">
-                {completedLessons.length} / {COURSE_LESSONS.length}
-              </span>
-            </div>
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Toggle Lesson Catalog Drawer */}
+            <button
+              onClick={() => setIsLessonListOpen(!isLessonListOpen)}
+              className={`flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                isLessonListOpen
+                  ? 'border-amber-400 bg-amber-500 text-slate-950 shadow-md'
+                  : 'border-slate-800 bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+              title="Список уроков"
+            >
+              <ListFilter className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Все уроки</span>
+              <span className="text-[10px] opacity-80">({completedLessons.length}/{COURSE_LESSONS.length})</span>
+            </button>
 
+            {/* Close Button */}
             <button
               onClick={onClose}
               className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
@@ -293,7 +311,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
                   const firstOfCat = COURSE_LESSONS.find((l) => l.category === cat.id);
                   if (firstOfCat) loadLesson(firstOfCat);
                 }}
-                className={`flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3.5 py-1.5 text-xs font-bold transition cursor-pointer shrink-0 ${
+                className={`flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1 text-xs font-bold transition cursor-pointer shrink-0 ${
                   isActive
                     ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-400/50'
                     : 'border border-slate-800 bg-slate-900/80 text-slate-300 hover:bg-slate-800 hover:text-white'
@@ -313,50 +331,100 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
           })}
         </div>
 
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
-          {/* Left Sidebar: Lessons in Category */}
-          <div className="w-full lg:w-72 border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-slate-950/60 p-2 sm:p-3 overflow-y-auto max-h-48 lg:max-h-none shrink-0 space-y-1.5">
-            <h4 className="text-[11px] uppercase tracking-wider font-bold text-slate-400 px-2 py-1">
-              Уроки категории ({currentCategoryLessons.length}):
-            </h4>
-            {currentCategoryLessons.map((lesson, idx) => {
-              const isSelected = lesson.id === currentLesson.id;
-              const isDone = completedLessons.includes(lesson.id);
+        {/* Lesson Step Progress Dots (Chess.com Style) */}
+        <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 border-b border-slate-800/60 bg-slate-950/40 text-[11px] text-slate-400 shrink-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-semibold text-amber-300 truncate">
+              {COURSE_CATEGORIES.find((c) => c.id === activeCategory)?.name}:
+            </span>
+            <span className="text-slate-300 font-bold">
+              Шаг {currentCategoryLessonIndex + 1} из {currentCategoryLessons.length}
+            </span>
+          </div>
 
+          {/* Stepper Dots */}
+          <div className="flex items-center gap-1">
+            {currentCategoryLessons.map((l, idx) => {
+              const isCur = l.id === currentLesson.id;
+              const isDone = completedLessons.includes(l.id);
               return (
                 <button
-                  key={lesson.id}
-                  onClick={() => loadLesson(lesson)}
-                  className={`w-full flex items-center justify-between gap-2 rounded-xl p-2 sm:p-2.5 text-left text-xs transition cursor-pointer ${
-                    isSelected
-                      ? 'border border-amber-500/60 bg-amber-500/15 text-amber-200 font-bold shadow-sm'
-                      : 'border border-transparent bg-slate-900/40 text-slate-300 hover:bg-slate-900/80 hover:text-white'
+                  key={l.id}
+                  onClick={() => loadLesson(l)}
+                  title={`${idx + 1}. ${l.title}`}
+                  className={`h-2 sm:h-2.5 rounded-full transition-all cursor-pointer ${
+                    isCur
+                      ? 'w-5 sm:w-6 bg-amber-400 shadow-xs'
+                      : isDone
+                      ? 'w-2 sm:w-2.5 bg-emerald-400'
+                      : 'w-2 sm:w-2.5 bg-slate-700 hover:bg-slate-500'
                   }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-800 text-[10px] font-mono text-slate-400 shrink-0">
-                      {idx + 1}
-                    </span>
-                    <div className="truncate">
-                      <div className="truncate font-semibold">{lesson.title}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{lesson.subtitle}</div>
-                    </div>
-                  </div>
-                  {isDone ? (
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-600 shrink-0" />
-                  )}
-                </button>
+                />
               );
             })}
           </div>
+        </div>
 
-          {/* Center Arena: Interactive Board + Ded Mikhalych Grandfather Dialogue */}
-          <div className="flex-1 flex flex-col md:flex-row items-center justify-center gap-3 sm:gap-6 p-2 sm:p-5 overflow-y-auto">
-            {/* Interactive Board with Smooth Drag & Drop + Gliding Animation */}
-            <div className="w-full max-w-[min(100%,460px)] md:max-w-[420px] lg:max-w-[460px] shrink-0">
+        {/* Main Content Area (Responsive Split Layout: Board + Coach Card) */}
+        <div className="flex-1 flex flex-col md:flex-row overflow-y-auto overflow-x-hidden min-h-0 relative">
+          
+          {/* Collapsible Drawer for All Lessons */}
+          {isLessonListOpen && (
+            <div className="absolute inset-y-0 left-0 z-30 w-full sm:w-72 bg-slate-950/98 border-r border-slate-800 p-3 overflow-y-auto shadow-2xl animate-in slide-in-from-left duration-200">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                  Уроки категории ({currentCategoryLessons.length})
+                </span>
+                <button
+                  onClick={() => setIsLessonListOpen(false)}
+                  className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                {currentCategoryLessons.map((lesson, idx) => {
+                  const isSelected = lesson.id === currentLesson.id;
+                  const isDone = completedLessons.includes(lesson.id);
+
+                  return (
+                    <button
+                      key={lesson.id}
+                      onClick={() => {
+                        loadLesson(lesson);
+                        setIsLessonListOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 rounded-xl p-2 text-left text-xs transition cursor-pointer ${
+                        isSelected
+                          ? 'border border-amber-500/60 bg-amber-500/15 text-amber-200 font-bold shadow-xs'
+                          : 'border border-transparent bg-slate-900/40 text-slate-300 hover:bg-slate-900/80 hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-800 text-[10px] font-mono text-slate-400 shrink-0">
+                          {idx + 1}
+                        </span>
+                        <div className="truncate">
+                          <div className="truncate font-semibold">{lesson.title}</div>
+                          <div className="text-[10px] text-slate-400 truncate">{lesson.subtitle}</div>
+                        </div>
+                      </div>
+                      {isDone ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5 text-slate-600 shrink-0" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Left Column: Interactive Chessboard */}
+          <div className="flex-1 flex items-center justify-center p-2 sm:p-4 min-w-0">
+            <div className="w-full max-w-[min(100%,460px)] aspect-square shrink-0">
               <div className={isWrongMove ? 'animate-shake' : ''}>
                 <Chessboard2D
                   chess={puzzleChess}
@@ -370,108 +438,153 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
                 />
               </div>
             </div>
+          </div>
 
-            {/* Right Side: Grandfather Ded Mikhalych Interactive Box */}
-            <div className="flex-1 max-w-xl flex flex-col gap-3 w-full">
-              {/* Grandfather Speech & Portrait Box */}
-              <div className="rounded-2xl border border-amber-500/40 bg-gradient-to-br from-slate-900 via-amber-950/20 to-slate-900 p-3 sm:p-4 shadow-xl">
-                {/* Ded Mikhalych Avatar Header */}
-                <div className="flex items-center gap-3 pb-3 border-b border-slate-800">
-                  <div className="relative">
-                    <MikhalychAvatar mood={grandfatherMood} size={54} />
-                    <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] text-slate-950 font-black">
-                      ★
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-black text-amber-200 m-0">
-                        Дед Михалыч
-                      </h3>
-                      <span className="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.2 text-[9px] font-bold text-slate-300">
-                        В сером пальто
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-amber-400/80 font-medium m-0">
-                      Дворовый наставник • Академия шахмат
-                    </p>
-                  </div>
+          {/* Right Column: Coach Ded Mikhalych + Task + Takeaway (Never cut off!) */}
+          <div className="w-full md:w-[360px] lg:w-[420px] p-2 sm:p-4 border-t md:border-t-0 md:border-l border-slate-800/80 flex flex-col gap-2.5 sm:gap-3 shrink-0 min-w-0 bg-slate-950/40">
+            
+            {/* Ded Mikhalych Coach Card */}
+            <div className="rounded-2xl border border-amber-500/35 bg-gradient-to-br from-slate-900 via-amber-950/20 to-slate-900 p-3 sm:p-3.5 shadow-xl min-w-0">
+              <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-800/80">
+                <div className="relative shrink-0">
+                  <MikhalychAvatar mood={grandfatherMood} size={48} />
+                  <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] text-slate-950 font-black">
+                    ★
+                  </span>
                 </div>
 
-                {/* Grandfather Speech Bubble */}
-                <div className="mt-3 relative rounded-xl bg-slate-950/70 border border-slate-800/80 p-3 text-xs sm:text-sm text-slate-200 leading-relaxed min-h-[72px]">
-                  <p className="m-0 italic">{speechText}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h3 className="text-sm font-black text-amber-200 m-0 truncate">
+                      Дед Михалыч
+                    </h3>
+                    <span className="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.2 text-[9px] font-bold text-slate-300">
+                      В сером пальто
+                    </span>
+                  </div>
+                  <p className="text-[10px] sm:text-[11px] text-amber-400/80 font-medium m-0 truncate">
+                    Дворовый наставник • Академия шахмат
+                  </p>
                 </div>
               </div>
 
-              {/* Lesson Objective Banner */}
-              <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/30 p-2.5 sm:p-3 text-xs text-cyan-200 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 shrink-0">
-                    <Target className="h-3.5 w-3.5 text-cyan-300" />
-                  </span>
-                  <div className="min-w-0">
-                    <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider block">
-                      Задача:
-                    </span>
-                    <strong className="text-white text-xs truncate block">{currentLesson.goal}</strong>
-                  </div>
-                </div>
-
-                {isCompleted && (
-                  <span className="flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 px-2 py-1 text-[11px] font-bold text-emerald-300 shrink-0">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Решено!</span>
-                  </span>
-                )}
-              </div>
-
-              {/* Theory Takeaway (Shown after solve or hint) */}
-              {(isCompleted || showHint) && (
-                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2.5 text-[11px] text-slate-300 animate-in fade-in">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-300 mb-1">
-                    <BookOpen className="h-3.5 w-3.5" />
-                    <span>Правило Деда Михалыча на заметку:</span>
-                  </div>
-                  <p className="m-0 text-slate-300/90">{currentLesson.takeaway}</p>
-                </div>
-              )}
-
-              {/* Action Buttons: Hint, Reset, Next Lesson */}
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  onClick={() => setShowHint(!showHint)}
-                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition cursor-pointer shadow-sm ${
-                    showHint
-                      ? 'border-amber-400 bg-amber-500 text-slate-950'
-                      : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-400'
-                  }`}
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  <span>{showHint ? 'Скрыть ход' : 'Подсказка Деда'}</span>
-                </button>
-
-                <button
-                  onClick={() => loadLesson(currentLesson)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
-                  title="Сбросить позицию"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Сброс</span>
-                </button>
-
-                {isCompleted && (
-                  <button
-                    onClick={handleNextLesson}
-                    className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-950/40 transition cursor-pointer animate-pulse"
-                  >
-                    <span>Следующий урок</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
+              {/* Grandfather Speech Bubble */}
+              <div className="mt-2.5 relative rounded-xl bg-slate-950/70 border border-slate-800/80 p-2.5 sm:p-3 text-xs sm:text-[13px] text-slate-200 leading-relaxed min-h-[64px] break-words">
+                <p className="m-0 italic">{speechText}</p>
               </div>
             </div>
+
+            {/* Task Banner (Chess.com Style) */}
+            <div className={`rounded-xl border p-2.5 sm:p-3 text-xs flex items-center justify-between gap-2 min-w-0 transition-colors ${
+              isCompleted
+                ? 'border-emerald-500/50 bg-emerald-950/30 text-emerald-200'
+                : 'border-cyan-500/40 bg-cyan-950/30 text-cyan-200'
+            }`}>
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`flex h-6 w-6 items-center justify-center rounded-lg border shrink-0 ${
+                  isCompleted
+                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                    : 'bg-cyan-500/20 border-cyan-400/40 text-cyan-300'
+                }`}>
+                  {isCompleted ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : (
+                    <Target className="h-3.5 w-3.5 text-cyan-300" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <span className="text-[10px] opacity-75 font-bold uppercase tracking-wider block">
+                    {isCompleted ? 'Задача выполнена!' : `Ход ${currentLesson.playerColor === 'w' ? 'белых' : 'черных'}:`}
+                  </span>
+                  <strong className="text-white text-xs block break-words">{currentLesson.goal}</strong>
+                </div>
+              </div>
+
+              {isCompleted && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan-500/20 border border-cyan-400 shadow-sm animate-bounce">
+                    <MoveBadgeIcon quality="brilliant" size={12} />
+                  </div>
+                  <span className="text-[11px] font-black text-emerald-300">Решено!</span>
+                </div>
+              )}
+            </div>
+
+            {/* Theory Takeaway Rule */}
+            {(isCompleted || showHint) && (
+              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-2.5 text-[11px] text-slate-300 animate-in fade-in min-w-0">
+                <div className="flex items-center gap-1.5 font-bold text-amber-300 mb-1">
+                  <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Правило Деда Михалыча на заметку:</span>
+                </div>
+                <p className="m-0 text-slate-300/90 leading-relaxed break-words">{currentLesson.takeaway}</p>
+              </div>
+            )}
+
+            {/* Action Buttons: Prev, Hint, Reset, Next */}
+            <div className="flex items-center gap-1.5 pt-1 mt-auto">
+              {/* Prev Lesson Button */}
+              <button
+                onClick={handlePrevLesson}
+                disabled={totalLessonIndex === 0}
+                className="flex items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer"
+                title="Предыдущий урок"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+              </button>
+
+              {/* Hint Button */}
+              <button
+                onClick={() => setShowHint(!showHint)}
+                className={`flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition cursor-pointer shadow-xs ${
+                  showHint
+                    ? 'border-amber-400 bg-amber-500 text-slate-950'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 hover:border-amber-400'
+                }`}
+              >
+                <Lightbulb className="h-3.5 w-3.5" />
+                <span className="truncate">{showHint ? 'Скрыть ход' : 'Подсказка Деда'}</span>
+              </button>
+
+              {/* Reset Button */}
+              <button
+                onClick={() => loadLesson(currentLesson)}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-2.5 py-2 text-xs font-bold text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
+                title="Сбросить позицию"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+
+              {/* Next Lesson Button */}
+              {isCompleted ? (
+                <button
+                  onClick={handleNextLesson}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-950/40 transition cursor-pointer animate-pulse"
+                >
+                  <span className="truncate">Следующий</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              ) : (
+                <button
+                  onClick={handleNextLesson}
+                  className="flex items-center justify-center gap-1 rounded-xl border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer"
+                  title="Пропустить урок"
+                >
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Grandfather Rank Footer */}
+            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/60">
+              <span className="flex items-center gap-1">
+                <Trophy className="h-3 w-3 text-amber-400" />
+                <span>Звание:</span>
+                <span className={`font-bold ${rank.color}`}>{rank.title}</span>
+              </span>
+              <span>Пройдено {completedLessons.length}/{COURSE_LESSONS.length}</span>
+            </div>
+
           </div>
         </div>
       </div>

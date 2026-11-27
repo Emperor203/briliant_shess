@@ -13,12 +13,17 @@ export const EvaluationBar: React.FC<EvaluationBarProps> = ({ evaluation, flippe
   let label = '0.0';
 
   if (evaluation.mate !== undefined) {
-    if (evaluation.mate > 0) {
+    const mateVal = Number(evaluation.mate);
+    if (mateVal > 0) {
       whitePercentage = 100;
-      label = `M${evaluation.mate}`;
-    } else {
+      label = `M${mateVal}`;
+    } else if (mateVal < 0) {
       whitePercentage = 0;
-      label = `-M${Math.abs(evaluation.mate)}`;
+      label = `-M${Math.abs(mateVal)}`;
+    } else {
+      // Mate 0: Checkmate position
+      whitePercentage = 100;
+      label = '1-0';
     }
   } else {
     // Normal centipawn evaluation

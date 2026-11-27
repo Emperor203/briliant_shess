@@ -60,11 +60,12 @@ export const PawnPetCompanion: React.FC<PawnPetCompanionProps> = ({
 }) => {
   // Player centipawns advantage
   const playerAdvantage = playerColor === 'w' ? evaluation.score : -evaluation.score;
+  const rawMate = evaluation.mate !== undefined ? Number(evaluation.mate) : undefined;
   const playerMate =
-    evaluation.mate !== undefined
+    rawMate !== undefined && !isNaN(rawMate)
       ? playerColor === 'w'
-        ? evaluation.mate
-        : -evaluation.mate
+        ? rawMate
+        : -rawMate
       : undefined;
 
   // Calculate Win Probability (0% to 100%)
@@ -74,7 +75,8 @@ export const PawnPetCompanion: React.FC<PawnPetCompanionProps> = ({
     else if (gameOver.winner === 'draw') winProbability = 50;
     else winProbability = 0;
   } else if (playerMate !== undefined) {
-    winProbability = playerMate > 0 ? 99 : 1;
+    // If player has mate or mate is 0 (mating position on board)
+    winProbability = playerMate >= 0 ? 99 : 1;
   } else {
     // Logistic curve: 1 / (1 + 10^(-cp / 400))
     const p = 1 / (1 + Math.pow(10, -playerAdvantage / 400));
@@ -88,7 +90,7 @@ export const PawnPetCompanion: React.FC<PawnPetCompanionProps> = ({
     else if (gameOver.winner === 'draw') mood = 'draw';
     else mood = 'defeat';
   } else if (playerMate !== undefined) {
-    mood = playerMate > 0 ? 'happy' : 'sad';
+    mood = playerMate >= 0 ? 'happy' : 'sad';
   } else if (playerAdvantage >= 110) {
     mood = 'happy';
   } else if (playerAdvantage <= -110) {
