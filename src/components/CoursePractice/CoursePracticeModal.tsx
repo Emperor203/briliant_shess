@@ -343,7 +343,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
           </div>
 
           {/* Stepper Dots */}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 py-1">
             {currentCategoryLessons.map((l, idx) => {
               const isCur = l.id === currentLesson.id;
               const isDone = completedLessons.includes(l.id);
@@ -352,14 +352,19 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
                   key={l.id}
                   onClick={() => loadLesson(l)}
                   title={`${idx + 1}. ${l.title}`}
-                  className={`h-2 sm:h-2.5 rounded-full transition-all cursor-pointer ${
-                    isCur
-                      ? 'w-5 sm:w-6 bg-amber-400 shadow-xs'
-                      : isDone
-                      ? 'w-2 sm:w-2.5 bg-emerald-400'
-                      : 'w-2 sm:w-2.5 bg-slate-700 hover:bg-slate-500'
-                  }`}
-                />
+                  className="relative flex items-center justify-center p-1.5 cursor-pointer group"
+                  style={{ WebkitTapHighlightColor: 'transparent' }}
+                >
+                  <span
+                    className={`block rounded-full transition-all duration-200 ${
+                      isCur
+                        ? 'w-5 sm:w-6 h-2 sm:h-2.5 bg-amber-400 shadow-sm'
+                        : isDone
+                        ? 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-emerald-400 group-hover:scale-125'
+                        : 'w-2 sm:w-2.5 h-2 sm:h-2.5 bg-slate-600 group-hover:bg-slate-400 group-hover:scale-125'
+                    }`}
+                  />
+                </button>
               );
             })}
           </div>
