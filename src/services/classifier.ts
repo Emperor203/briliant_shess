@@ -25,7 +25,6 @@ export function classifyMove(
   const evalDrop = evalBefore - evalAfter;
 
   const playerColor = chessBefore.turn();
-  const opponentColor = playerColor === 'w' ? 'b' : 'w';
 
   const pieceVal = PIECE_VALUES[moveDetails.piece.toLowerCase()] || 0;
   const capturedVal = moveDetails.captured ? (PIECE_VALUES[moveDetails.captured.toLowerCase()] || 0) : 0;
@@ -35,11 +34,10 @@ export function classifyMove(
   // A true brilliant move requires:
   // - The move is the engine's #1 move or within 4 centipawns (evalDrop <= 4)
   // - Position after the move is clearly winning or strong (evalAfter >= 120 cp)
-  // - A genuine piece sacrifice (Knight, Bishop, Rook, Queen):
-  //   a) Material sacrifice where pieceVal > capturedVal + 180 (e.g. Bxh7+ or Nxf7)
-  //   b) Or moving into a square attacked by opponent with NO friendly defender (piece left hanging for tactics)
+  // - NEVER a checkmate move! Delivering checkmate is always 'best', not a sacrifice
+  // - Opponent must have a real LEGAL capture of the sacrificed piece
   let isTrueSacrifice = false;
-  if (isMajorPiece && (isTopMove || evalDrop <= 4) && evalAfter >= 120) {
+  if (isMajorPiece && (isTopMove || evalDrop <= 4) && evalAfter >= 120 && !moveDetails.san.includes('#')) {
     try {
       const testChess = new Chess(chessBefore.fen());
       const res = testChess.move({
@@ -48,17 +46,26 @@ export function classifyMove(
         promotion: moveDetails.promotion,
       });
 
-      if (res) {
-        const isAttackedByOpponent = testChess.isAttacked(moveDetails.to, opponentColor);
-        const isDefendedByPlayer = testChess.isAttacked(moveDetails.to, playerColor);
+      if (res && !testChess.isCheckmate()) {
+        // Check opponent's real legal moves (cannot be in check or illegal king capture)
+        const opponentLegalMoves = testChess.moves({ verbose: true });
+        const capturingMoves = opponentLegalMoves.filter((m) => m.to === moveDetails.to);
 
-        // Case A: Sacrificed valuable piece for lesser material (e.g. piece takes pawn or empty square sacrifice)
-        if (pieceVal > capturedVal + 180 && isAttackedByOpponent) {
-          isTrueSacrifice = true;
-        }
-        // Case B: Piece placed on an undefended square that opponent attacks (hanging piece sacrifice)
-        else if (isAttackedByOpponent && !isDefendedByPlayer && capturedVal < pieceVal) {
-          isTrueSacrifice = true;
+        if (capturingMoves.length > 0) {
+          const isDefendedByPlayer = testChess.isAttacked(moveDetails.to, playerColor);
+
+          // If the piece is completely undefended and left hanging
+          if (!isDefendedByPlayer && capturedVal < pieceVal) {
+            isTrueSacrifice = true;
+          } else if (isDefendedByPlayer) {
+            // If defended, opponent must capture with a piece of lesser value (e.g. Queen sac taken by pawn/knight/bishop/rook)
+            const lowestAttackerVal = Math.min(
+              ...capturingMoves.map((m) => PIECE_VALUES[m.piece] || 100)
+            );
+            if (pieceVal > lowestAttackerVal + 150 && capturedVal < pieceVal) {
+              isTrueSacrifice = true;
+            }
+          }
         }
       }
     } catch {
@@ -74,10 +81,12 @@ export function classifyMove(
   }
 
   // 2. Best Move (★)
-  if (isTopMove || evalDrop <= 10) {
+  if (isTopMove || evalDrop <= 10 || moveDetails.san.includes('#')) {
     return {
       quality: 'best',
-      explanation: 'Лучший ход по первой линии движка.',
+      explanation: moveDetails.san.includes('#')
+        ? 'Мат! Лучший ход, завершающий партию победой.'
+        : 'Лучший ход по первой линии движка.',
     };
   }
 
