@@ -5,6 +5,8 @@ import { PieceSvg } from './PieceSvg';
 import type { BoardTheme, MoveAnalysis, PieceStyleId, BoardArrow } from '../../types/chess';
 import { MOVE_BADGES } from '../../constants/chessData';
 import { sounds } from '../../services/sound';
+import { Lightbulb } from 'lucide-react';
+import { MoveBadgeIcon } from '../MoveBadgeIcon';
 
 interface Chessboard2DProps {
   chess: Chess;
@@ -58,6 +60,7 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   // Drag-and-drop state
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [hoverSquare, setHoverSquare] = useState<Square | null>(null);
+  const lastMoveWasDragRef = useRef<boolean>(false);
 
   // Chess.com gliding animation state
   const [animatingMove, setAnimatingMove] = useState<AnimatingMove | null>(null);
@@ -84,6 +87,13 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   useEffect(() => {
     if (lastAnalysis && lastAnalysis !== prevLastAnalysisRef.current) {
       prevLastAnalysisRef.current = lastAnalysis;
+
+      // If user moved the piece manually via drag-and-drop, do not animate (prevents duplication)
+      if (lastMoveWasDragRef.current) {
+        lastMoveWasDragRef.current = false;
+        return;
+      }
+
       const { col: fromCol, row: fromRow } = getColRow(lastAnalysis.from);
       const { col: toCol, row: toRow } = getColRow(lastAnalysis.to);
 
@@ -104,7 +114,7 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
 
         const timer = setTimeout(() => {
           setAnimatingMove(null);
-        }, 240);
+        }, 230);
 
         return () => clearTimeout(timer);
       }
@@ -184,6 +194,9 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
 
     const piece = chess.get(square);
     if (piece && piece.color === chess.turn()) {
+      // Prevent browser native image/svg ghost drag
+      e.preventDefault();
+
       setSelectedSquare(square);
       const moves = chess.moves({ square, verbose: true });
       const computedLegalMoves = moves.map((m) => ({
@@ -258,11 +271,17 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                 return;
               }
 
-              await onMove(dragState.square, targetSquare);
-              setSelectedSquare(null);
-              setLegalMoves([]);
+              // Flag that move was manually dragged so no duplicate slide animation is triggered
+              lastMoveWasDragRef.current = true;
+              const sourceSq = dragState.square;
+
+              // Clear drag state immediately to eliminate any ghost
               setDragState(null);
               setHoverSquare(null);
+              setSelectedSquare(null);
+              setLegalMoves([]);
+
+              await onMove(sourceSq, targetSquare);
               return;
             }
           }
@@ -369,7 +388,7 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                   <div
                     className={`z-10 h-[88%] w-[88%] transition-transform duration-150 ${
                       isBeingDragged
-                        ? 'opacity-25 scale-90'
+                        ? 'opacity-0 pointer-events-none'
                         : isHiddenBySlide
                         ? 'opacity-0'
                         : 'hover:scale-105 active:scale-95'
@@ -382,10 +401,10 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                 {/* Hint Bulb Badge on Origin Piece */}
                 {isHintFrom && (
                   <div
-                    className="absolute -top-1.5 -left-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 text-xs font-bold text-white shadow-lg animate-bounce pointer-events-none"
+                    className="absolute -top-1.5 -left-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 border-amber-300 bg-amber-500 text-white shadow-lg animate-bounce pointer-events-none"
                     title="Совет Деда Михалыча: ходи этой фигурой!"
                   >
-                    <span>💡</span>
+                    <Lightbulb className="h-3.5 w-3.5 fill-white stroke-amber-200" />
                   </div>
                 )}
 
@@ -397,15 +416,15 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                   </div>
                 )}
 
-                {/* Move Quality Badge on Target Square */}
+                {/* Move Quality Badge on Target Square (Vector SVG Icon) */}
                 {isLastMoveTo && lastAnalysis && !animatingMove && (
                   <div
-                    className={`absolute -top-1.5 -right-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-bold shadow-lg animate-bounce ${
+                    className={`absolute -top-2 -right-2 z-20 flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-lg animate-bounce ${
                       MOVE_BADGES[lastAnalysis.quality].bg
                     } ${MOVE_BADGES[lastAnalysis.quality].border}`}
                     title={`${MOVE_BADGES[lastAnalysis.quality].label}: ${lastAnalysis.explanation || ''}`}
                   >
-                    <span>{MOVE_BADGES[lastAnalysis.quality].icon}</span>
+                    <MoveBadgeIcon quality={lastAnalysis.quality} size={12} />
                   </div>
                 )}
 
@@ -493,8 +512,8 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
               const length = Math.sqrt(dx * dx + dy * dy);
 
               // Shorten slightly so arrow head lands nicely on square center
-              const targetX = x1 + Math.cos(angle) * (length - 28);
-              const targetY = y1 + Math.sin(angle) * (length - 28);
+              const targetX = x1 + Math.cos(angle) * (length - 18);
+              const targetY = y1 + Math.sin(angle) * (length - 18);
 
               const arrowHeadId = `arrowhead-2d-${idx}`;
 
@@ -503,13 +522,13 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                   <defs>
                     <marker
                       id={arrowHeadId}
-                      markerWidth="6"
-                      markerHeight="6"
-                      refX="3"
-                      refY="3"
+                      markerWidth="4"
+                      markerHeight="4"
+                      refX="2"
+                      refY="2"
                       orient="auto"
                     >
-                      <path d="M 0 0 L 6 3 L 0 6 z" fill={arrow.color} />
+                      <path d="M 0 0.5 L 3.5 2 L 0 3.5 z" fill={arrow.color} />
                     </marker>
                   </defs>
                   <line
@@ -518,20 +537,20 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
                     x2={targetX}
                     y2={targetY}
                     stroke={arrow.color}
-                    strokeWidth="14"
+                    strokeWidth="6"
                     strokeLinecap="round"
-                    opacity="0.85"
+                    opacity="0.8"
                     markerEnd={`url(#${arrowHeadId})`}
                   />
                   {arrow.label && (
                     <text
                       x={(x1 + x2) / 2}
-                      y={(y1 + y2) / 2 - 12}
+                      y={(y1 + y2) / 2 - 8}
                       fill={arrow.color}
-                      fontSize="22"
+                      fontSize="12"
                       fontWeight="bold"
                       textAnchor="middle"
-                      className="drop-shadow-md select-none"
+                      className="drop-shadow-sm select-none"
                     >
                       {arrow.label}
                     </text>

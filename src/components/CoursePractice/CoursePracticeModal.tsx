@@ -16,7 +16,11 @@ import {
   BookOpen,
   ChevronRight,
   Flame,
+  Target,
+  GraduationCap,
+  Trophy,
 } from 'lucide-react';
+import { MikhalychAvatar } from '../MikhalychAvatar';
 
 interface CoursePracticeModalProps {
   isOpen: boolean;
@@ -232,8 +236,8 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
         {/* Top Header */}
         <header className="flex items-center justify-between border-b border-slate-800 bg-gradient-to-r from-slate-900 via-amber-950/30 to-slate-900 px-3 sm:px-6 py-2.5 sm:py-3 shrink-0">
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg text-lg sm:text-2xl">
-              🎓
+            <div className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl sm:rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 shadow-lg">
+              <GraduationCap className="h-5 w-5 sm:h-6 sm:w-6 text-amber-300" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -254,7 +258,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
           <div className="flex items-center gap-3">
             {/* Player Grandfather Rank Badge */}
             <div className="hidden md:flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1 text-xs">
-              <span className="text-base">{rank.icon}</span>
+              <Trophy className="h-4 w-4 text-amber-400" />
               <div className="flex flex-col">
                 <span className="text-[9px] text-slate-400 uppercase font-semibold leading-tight">Звание:</span>
                 <span className={`font-black ${rank.color} leading-tight`}>{rank.title}</span>
@@ -374,16 +378,7 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
                 {/* Ded Mikhalych Avatar Header */}
                 <div className="flex items-center gap-3 pb-3 border-b border-slate-800">
                   <div className="relative">
-                    {/* Grandfather Avatar in grey coat with dynamic mood expression */}
-                    <div className="flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-gradient-to-b from-slate-600 via-slate-700 to-slate-800 border-2 border-amber-400/60 shadow-md text-2xl select-none transition-transform hover:scale-105">
-                      {grandfatherMood === 'happy'
-                        ? '🥳'
-                        : grandfatherMood === 'confused'
-                        ? '🤨'
-                        : grandfatherMood === 'thinking'
-                        ? '🤔'
-                        : '👴'}
-                    </div>
+                    <MikhalychAvatar mood={grandfatherMood} size={54} />
                     <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] text-slate-950 font-black">
                       ★
                     </span>
@@ -413,8 +408,8 @@ export const CoursePracticeModal: React.FC<CoursePracticeModalProps> = ({
               {/* Lesson Objective Banner */}
               <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/30 p-2.5 sm:p-3 text-xs text-cyan-200 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 shrink-0 font-bold">
-                    🎯
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 shrink-0">
+                    <Target className="h-3.5 w-3.5 text-cyan-300" />
                   </span>
                   <div className="min-w-0">
                     <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider block">

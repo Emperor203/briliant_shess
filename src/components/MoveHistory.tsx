@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { MoveAnalysis } from '../types/chess';
 import { MOVE_BADGES } from '../constants/chessData';
+import { MoveBadgeIcon } from './MoveBadgeIcon';
 import {
   ChevronFirst,
   ChevronLeft,
@@ -181,12 +182,12 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
                 >
                   <span className="font-semibold">{t.white.san}</span>
                   <span
-                    className={`ml-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${
+                    className={`ml-1 flex h-4 w-4 items-center justify-center rounded-full ${
                       MOVE_BADGES[t.white.quality].bg
                     }`}
                     title={`${MOVE_BADGES[t.white.quality].label}: ${t.white.explanation || ''}`}
                   >
-                    {MOVE_BADGES[t.white.quality].icon}
+                    <MoveBadgeIcon quality={t.white.quality} size={10} />
                   </span>
                 </button>
 
@@ -206,12 +207,12 @@ export const MoveHistory: React.FC<MoveHistoryProps> = ({
                   >
                     <span className="font-semibold">{t.black.san}</span>
                     <span
-                      className={`ml-1 flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${
+                      className={`ml-1 flex h-4 w-4 items-center justify-center rounded-full ${
                         MOVE_BADGES[t.black.quality].bg
                       }`}
                       title={`${MOVE_BADGES[t.black.quality].label}: ${t.black.explanation || ''}`}
                     >
-                      {MOVE_BADGES[t.black.quality].icon}
+                      <MoveBadgeIcon quality={t.black.quality} size={10} />
                     </span>
                   </button>
                 ) : (

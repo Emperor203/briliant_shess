@@ -22,6 +22,7 @@ import { Flag, RotateCcw, Lightbulb, X } from 'lucide-react';
 import { PawnPetCompanion } from './components/PawnPetCompanion';
 import { ChessPieceRain } from './components/ChessPieceRain';
 import { CoursePracticeModal } from './components/CoursePractice/CoursePracticeModal';
+import { MoveBadgeIcon } from './components/MoveBadgeIcon';
 
 const DEFAULT_SETTINGS: GameSettings = {
   boardTheme: 'classic',
@@ -775,8 +776,8 @@ export const App: React.FC = () => {
               {activeHint && settings.showHints !== false && !isReviewMode && (
                 <div className="w-full mb-1 sm:mb-1.5 rounded-xl border border-amber-400/60 bg-gradient-to-r from-amber-950/90 via-slate-900/90 to-amber-950/90 p-2 text-xs text-amber-200 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0 text-sm">
-                      💡
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0">
+                      <Lightbulb className="h-4 w-4 text-amber-300" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
@@ -928,24 +929,30 @@ export const App: React.FC = () => {
           {/* Engine Quality Badge Guide Banner */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-2 text-xs text-slate-400 space-y-1">
             <h4 className="font-bold text-[11px] text-slate-200">Оценка ходов Stockfish:</h4>
-            <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]">
-              <span className="flex items-center gap-1">
-                <span>💎</span> <strong className="text-cyan-300">Бриллиантовый</strong>
+            <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[10px]">
+              <span className="flex items-center gap-1.5">
+                <MoveBadgeIcon quality="brilliant" size={10} showBadgeBackground />
+                <strong className="text-cyan-300">Бриллиантовый</strong>
               </span>
-              <span className="flex items-center gap-1">
-                <span>⭐️</span> <strong className="text-green-300">Лучший</strong>
+              <span className="flex items-center gap-1.5">
+                <MoveBadgeIcon quality="best" size={10} showBadgeBackground />
+                <strong className="text-green-300">Лучший</strong>
               </span>
-              <span className="flex items-center gap-1">
-                <span>👍</span> <strong className="text-lime-300">Отличный</strong>
+              <span className="flex items-center gap-1.5">
+                <MoveBadgeIcon quality="excellent" size={10} showBadgeBackground />
+                <strong className="text-emerald-300">Отличный</strong>
               </span>
-              <span className="flex items-center gap-1">
-                <span>❓</span> <strong className="text-yellow-300">Неточность</strong>
+              <span className="flex items-center gap-1.5">
+                <MoveBadgeIcon quality="inaccuracy" size={10} showBadgeBackground />
+                <strong className="text-yellow-300">Неточность</strong>
               </span>
-              <span className="flex items-center gap-1">
-                <span>⚠️</span> <strong className="text-orange-300">Ошибка</strong>
+              <span className="flex items-center gap-1.5">
+                <MoveBadgeIcon quality="mistake" size={10} showBadgeBackground />
+                <strong className="text-orange-300">Ошибка</strong>
               </span>
-              <span className="flex items-center gap-1">
-                <span>❌</span> <strong className="text-red-300">Зевок</strong>
+              <span className="flex items-center gap-1.5">
+                <MoveBadgeIcon quality="blunder" size={10} showBadgeBackground />
+                <strong className="text-red-300">Зевок</strong>
               </span>
             </div>
           </div>
