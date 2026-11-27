@@ -249,7 +249,41 @@ export const Chessboard3D: React.FC<Chessboard3DProps> = ({
         group.add(piece3D);
       }
     }
-  }, [chess.fen(), pieceStyle]);
+
+    // Smooth gliding arc animation for the last moved 3D piece
+    if (lastAnalysis) {
+      const movingPieceMesh = group.children.find(
+        (child) => (child as unknown as { squareName: Square }).squareName === lastAnalysis.to
+      );
+      if (movingPieceMesh) {
+        const fromCoords = squareToCoords(lastAnalysis.from);
+        const toCoords = squareToCoords(lastAnalysis.to);
+        const startTime = performance.now();
+        const duration = 260;
+
+        const animateMove = () => {
+          const now = performance.now();
+          const elapsed = now - startTime;
+          const progress = Math.min(1, elapsed / duration);
+          const ease = 1 - Math.pow(1 - progress, 3);
+
+          movingPieceMesh.position.x = fromCoords.x + (toCoords.x - fromCoords.x) * ease;
+          movingPieceMesh.position.z = fromCoords.z + (toCoords.z - fromCoords.z) * ease;
+          movingPieceMesh.position.y = 0.1 + Math.sin(progress * Math.PI) * 0.75;
+
+          if (progress < 1) {
+            requestAnimationFrame(animateMove);
+          } else {
+            movingPieceMesh.position.x = toCoords.x;
+            movingPieceMesh.position.z = toCoords.z;
+            movingPieceMesh.position.y = 0.1;
+          }
+        };
+
+        requestAnimationFrame(animateMove);
+      }
+    }
+  }, [chess.fen(), pieceStyle, lastAnalysis]);
 
   // Update Highlight overlays (selected, legal moves, last move)
   useEffect(() => {

@@ -21,6 +21,7 @@ import { classifyMove } from './services/classifier';
 import { Flag, RotateCcw, Lightbulb, X } from 'lucide-react';
 import { PawnPetCompanion } from './components/PawnPetCompanion';
 import { ChessPieceRain } from './components/ChessPieceRain';
+import { CoursePracticeModal } from './components/CoursePractice/CoursePracticeModal';
 
 const DEFAULT_SETTINGS: GameSettings = {
   boardTheme: 'classic',
@@ -79,6 +80,7 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isFenPgnOpen, setIsFenPgnOpen] = useState(false);
   const [isReviewMode, setIsReviewMode] = useState(false);
+  const [isCourseOpen, setIsCourseOpen] = useState(false);
   const [isMobilePetOpen, setIsMobilePetOpen] = useState(false);
   const [gameOver, setGameOver] = useState<{
     isOpen: boolean;
@@ -704,6 +706,7 @@ export const App: React.FC = () => {
           handleJumpToStep(-1);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onOpenCourse={() => setIsCourseOpen(true)}
         onNewGame={() => startNewGame()}
         onGetHint={handleGetHint}
         isHintActive={!!activeHint}
@@ -946,6 +949,32 @@ export const App: React.FC = () => {
               </span>
             </div>
           </div>
+
+          {/* Academy Ded Mikhalych Promo Card */}
+          <div
+            onClick={() => setIsCourseOpen(true)}
+            className="rounded-xl border border-purple-500/40 bg-gradient-to-r from-purple-950/70 via-slate-900 to-indigo-950/70 p-2.5 shadow-lg hover:border-purple-400 hover:scale-[1.01] active:scale-[0.99] transition cursor-pointer flex items-center justify-between gap-3 group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/20 border border-purple-400/40 text-lg shrink-0 group-hover:scale-110 transition-transform">
+                🎓
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-xs text-purple-200">Академия Деда Михалыча</span>
+                  <span className="rounded bg-amber-500/20 text-amber-300 font-bold text-[9px] px-1.5 py-0.2">
+                    28 уроков
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 truncate m-0">
+                  Интерактивные курсы, практика и дворовые тактики
+                </p>
+              </div>
+            </div>
+            <button className="rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 px-3 py-1 text-xs font-bold text-white shadow-md transition cursor-pointer shrink-0">
+              Учиться ➔
+            </button>
+          </div>
         </div>
       )}
       </main>
@@ -1013,6 +1042,14 @@ export const App: React.FC = () => {
           handleJumpToStep(-1);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+      />
+
+      {/* Ded Mikhalych Academy: Interactive Course & Practice */}
+      <CoursePracticeModal
+        isOpen={isCourseOpen}
+        onClose={() => setIsCourseOpen(false)}
+        boardTheme={activeTheme}
+        pieceStyle={settings.pieceStyle}
       />
     </div>
   );

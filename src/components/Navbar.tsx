@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, RotateCw, Settings, FileText, Plus, Box, Layers, Sparkles, Navigation, Lightbulb } from 'lucide-react';
+import { Volume2, VolumeX, RotateCw, Settings, FileText, Plus, Box, Layers, Sparkles, Navigation, Lightbulb, GraduationCap } from 'lucide-react';
 
 interface NavbarProps {
   viewMode: '2d' | '3d';
@@ -13,6 +13,7 @@ interface NavbarProps {
   onOpenSettings: () => void;
   onOpenFenPgn: () => void;
   onOpenReview: () => void;
+  onOpenCourse?: () => void;
   onNewGame: () => void;
   onGetHint?: () => void;
   isHintActive?: boolean;
@@ -31,6 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenSettings,
   onOpenFenPgn,
   onOpenReview,
+  onOpenCourse,
   onNewGame,
   onGetHint,
   isHintActive = false,
@@ -133,6 +135,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Lightbulb className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${isHintActive ? 'animate-bounce text-yellow-300' : 'text-yellow-400'}`} />
             <span className="hidden sm:inline">Подсказка</span>
+          </button>
+        )}
+
+        {/* Academy Course & Practice */}
+        {onOpenCourse && (
+          <button
+            onClick={onOpenCourse}
+            className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-purple-500/40 bg-gradient-to-r from-purple-500/20 to-indigo-500/20 px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-bold text-purple-300 hover:from-purple-500/30 hover:to-indigo-500/30 hover:border-purple-400 transition cursor-pointer shadow-sm shrink-0"
+            title="Академия Деда Михалыча: Курсы и Практика"
+          >
+            <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-purple-400" />
+            <span className="hidden sm:inline">Обучение</span>
           </button>
         )}
 
