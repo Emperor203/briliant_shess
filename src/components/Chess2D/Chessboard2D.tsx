@@ -74,6 +74,7 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
     isDragging: boolean;
   } | null>(null);
   const lastMoveWasDragRef = useRef<boolean>(false);
+  const justSelectedOnPointerDownRef = useRef<Square | null>(null);
 
   // Chess.com gliding animation state
   const [animatingMove, setAnimatingMove] = useState<AnimatingMove | null>(null);
@@ -164,18 +165,30 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
   const handleSquareClick = async (square: Square) => {
     if (disabled || pendingPromotion) return;
 
+    // If drag was actually completed, ignore trailing click event
+    if (lastMoveWasDragRef.current) {
+      lastMoveWasDragRef.current = false;
+      return;
+    }
+
+    // Check if this click was from the pointerdown that just initiated selection
+    const wasJustSelected = justSelectedOnPointerDownRef.current === square;
+    justSelectedOnPointerDownRef.current = null;
+
     // If drag-only mode is selected, clicking destination is disabled (must drag)
     if (moveMethod === 'drag' && selectedSquare && selectedSquare !== square) {
       return;
     }
 
     if (selectedSquare) {
-      if (selectedSquare === square) {
+      // If user clicked the same square that was ALREADY selected before this click -> deselect
+      if (selectedSquare === square && !wasJustSelected) {
         setSelectedSquare(null);
         setLegalMoves([]);
         return;
       }
 
+      // If clicked one of the legal move dots -> make the move!
       const isLegal = legalMoves.some((m) => m.to === square);
       if (isLegal) {
         const piece = chess.get(selectedSquare);
@@ -190,15 +203,15 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
           return;
         }
 
-        const success = await onMove(selectedSquare, square);
-        if (success) {
-          setSelectedSquare(null);
-          setLegalMoves([]);
-          return;
-        }
+        const sourceSq = selectedSquare;
+        setSelectedSquare(null);
+        setLegalMoves([]);
+        await onMove(sourceSq, square);
+        return;
       }
     }
 
+    // Selecting a piece of the current turn player
     const piece = chess.get(square);
     if (piece && piece.color === chess.turn()) {
       setSelectedSquare(square);
@@ -224,6 +237,13 @@ export const Chessboard2D: React.FC<Chessboard2DProps> = ({
     if (piece && piece.color === chess.turn()) {
       // Prevent browser native image/svg ghost drag
       e.preventDefault();
+
+      // Track if this square wasn't selected yet so click handler won't immediately deselect it
+      if (selectedSquare !== square) {
+        justSelectedOnPointerDownRef.current = square;
+      } else {
+        justSelectedOnPointerDownRef.current = null;
+      }
 
       setSelectedSquare(square);
       const moves = chess.moves({ square, verbose: true });
